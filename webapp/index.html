@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tibbiy fundamental kafedrasi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#F3F6F5}
+a,button{color:inherit;text-decoration:none;font:inherit;-webkit-tap-highlight-color:transparent}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.app{height:100%;display:flex;flex-direction:column;background:#F3F6F5;color:#0E1F1C;font-family:'Inter',system-ui,sans-serif;max-width:560px;margin:0 auto}
+.top{display:flex;flex-direction:column;gap:6px;padding:24px 20px 14px}
+.kick{margin:0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#0B6B63}
+.top h1{margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.top h1.sm{font-size:26px;line-height:1.15}
+.sub{margin:0;font-size:14px;line-height:1.4;color:#4B5F5B}
+.back{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #DDE5E3;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:6px 20px 20px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 14px;background:#fff;border:1px solid #DDE5E3;border-radius:16px;width:100%;flex:none}
+.row.big{gap:16px;min-height:88px;padding:16px;border-radius:18px}
+.row:active{background:#EEF4F2}
+.row.dim{opacity:.55}
+.ico{width:44px;height:44px;border-radius:12px;background:#DCEFEC;color:#0B6B63;display:flex;align-items:center;justify-content:center;flex:none}
+.big .ico{width:60px;height:60px;border-radius:16px}
+.num{width:40px;height:40px;border-radius:12px;background:#DCEFEC;color:#0B6B63;display:flex;align-items:center;justify-content:center;flex:none;font-size:16px;font-weight:700}
+.num.lg{width:60px;height:60px;border-radius:16px;background:#0B6B63;color:#fff;font-size:26px}
+.rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rt b{font-size:16px;font-weight:600;line-height:1.25}
+.big .rt b{font-size:18px}
+.rt span{font-size:13px;color:#4B5F5B;line-height:1.3}
+.big .rt span{font-size:14px}
+.chev{color:#4B5F5B;display:flex;flex:none}
+.pill{font-size:11px;font-weight:600;color:#8A3E06;background:#FBE8D6;border-radius:999px;padding:3px 8px;flex:none}
+.empty{background:#fff;border:1px dashed #C8D4D1;border-radius:16px;padding:22px 18px;color:#4B5F5B;font-size:14px;line-height:1.5}
+.empty b{display:block;color:#0E1F1C;font-size:16px;margin-bottom:4px}
+.nav{display:flex;gap:8px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #DDE5E3}
+.tab{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:#4B5F5B;border-radius:12px;text-align:center}
+.tab.on{color:#0B6B63;background:#DCEFEC}
+.card{background:#fff;border:1px solid #DDE5E3;border-radius:18px;padding:18px;display:flex;gap:14px;align-items:center}
+.av{width:56px;height:56px;border-radius:28px;background:#0B6B63;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex:none}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0E1F1C;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:88%;opacity:0;transition:opacity .25s;pointer-events:none;font-family:'Inter',system-ui,sans-serif}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+<div id="screen" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
+<nav class="nav" aria-label="Asosiy bo‘limlar" id="nav"></nav>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#F3F6F5'); tg.setBackgroundColor('#F3F6F5'); } catch (e) {} }
+
+const I = {
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+  chev: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  book: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>`,
+  user: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`,
+  grid: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+  test: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v3H9z"/><path d="M15 4.5h2a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2"/><path d="m9 13.5 2 2 4-4"/></svg>',
+  slide: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>',
+  play: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg>',
+  q: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>',
+  pdf: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>'
+};
+
+const FANLAR = [{id:'gis', nom:'Gistologiya'}, {id:'bio', nom:'Biologiya'}, {id:'bk', nom:'Biokimyo'}, {id:'lot', nom:'Lotin tili'}];
+let DATA = {gis: {}};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fan = id => FANLAR.find(f => f.id === id);
+
+let stack = [];
+let tab = 'fanlar';
+const $ = id => document.getElementById(id);
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
+
+function header({kick, title, sub, back, sm}) {
+  return `<header class="top">${back ? `<button class="back" data-back aria-label="Orqaga">${I.back}</button>` : ''}
+  <p class="kick">${esc(kick)}</p><h1 class="${sm ? 'sm' : ''}">${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</header>`;
+}
+function row({go, ico, num, numLg, title, sub, big, dim, pill, icoStyle}) {
+  const left = num != null ? `<span class="num ${numLg ? 'lg' : ''}" aria-hidden="true">${num}</span>` : `<span class="ico" ${icoStyle ? `style="${icoStyle}"` : ''}>${ico}</span>`;
+  return `<button class="row ${big ? 'big' : ''} ${dim ? 'dim' : ''}" data-go='${esc(JSON.stringify(go))}'>${left}<span class="rt"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${pill ? `<span class="pill">${esc(pill)}</span>` : ''}<span class="chev">${I.chev}</span></button>`;
+}
+function tezOrada(nima) { return `<div class="empty"><b>Tez orada</b>${esc(nima)} hozircha qo‘shilmagan. Kafedra materiallarni joylagach, shu yerda paydo bo‘ladi.</div>`; }
+
+const SCREENS = {
+  fanlar: () => header({kick:'Tibbiy fundamental kafedrasi', title:'Fanlar', sub:'Fanni tanlang: ustozlar va darsliklar ochiladi.'}) +
+    `<main class="scroll">${FANLAR.map(f => row({go:{s:'fan', fan:f.id}, ico:I.book(24), title:f.nom, sub:'Ustozlar va darsliklar'})).join('')}</main>`,
+  fan: p => header({back:1, kick:'Fanlar', title:fan(p.fan).nom, sub:'Bo‘limni tanlang.'}) +
+    `<main class="scroll">${row({go:{s:'ustozlar', fan:p.fan}, big:1, ico:I.user(28), icoStyle:'background:#DCEFEC;color:#0B6B63', title:'Ustozlar', sub:'Otrabotka vaqti, xonasi va talablari'})}
+    ${row({go:{s:'semestrlar', fan:p.fan}, big:1, ico:I.book(28), icoStyle:'background:#E2EAF8;color:#1E3A8A', title:'Darsliklar', sub:'Semestrlar, mavzular va materiallar'})}</main>`,
+  materiallar: () => header({kick:'Tibbiy fundamental kafedrasi', title:'Materiallar', sub:'Fanni tanlang: semestrlar va dars materiallari ochiladi.'}) +
+    `<main class="scroll">${FANLAR.map(f => row({go:{s:'semestrlar', fan:f.id}, ico:I.book(24), icoStyle:'background:#E2EAF8;color:#1E3A8A', title:f.nom, sub:(DATA[f.id] && Object.keys(DATA[f.id]).length) ? 'Semestrlar va mavzular' : 'Tez orada'})).join('')}</main>`,
+  semestrlar: p => {
+    const d = DATA[p.fan] || {}; const sems = Object.keys(d).sort();
+    return header({back:1, kick:'Materiallar', title:fan(p.fan).nom, sub:'Semestrni tanlang.'}) +
+      `<main class="scroll">${sems.length ? sems.map(s => row({go:{s:'mavzular', fan:p.fan, sem:s}, big:1, num:s, numLg:1, title:`${s}-semestr`, sub:`${d[s].length} ta mavzu`})).join('') : tezOrada(fan(p.fan).nom + ' materiallari')}</main>`;
+  },
+  mavzular: p => {
+    const list = DATA[p.fan][p.sem];
+    return header({back:1, kick:fan(p.fan).nom, title:`${p.sem}-semestr`, sub:`${list.length} ta mavzu`}) +
+      `<main class="scroll" style="gap:8px">${list.map(m => row({go:{s:'mavzu', fan:p.fan, sem:p.sem, h:m.h}, num:m.h, title:m.nom, sub:`${m.h}-mavzu`})).join('')}</main>`;
+  },
+  mavzu: p => {
+    const m = DATA[p.fan][p.sem].find(x => x.h === p.h);
+    return header({back:1, sm:1, kick:`${fan(p.fan).nom} · ${p.sem}-semestr · ${m.h}-mavzu`, title:m.nom}) +
+      `<main class="scroll" style="gap:12px">
+      ${row({go:{a:'pdf', sem:p.sem, h:m.h}, big:1, ico:I.pdf, icoStyle:'background:#E4EAE9;color:#26363A', title:'PDF qo‘llanma', sub:'Chatga yuboriladi: yuklab olish va o‘qish'})}
+      ${row({go:{a:'soon', t:'Prezentatsiya'}, big:1, dim:1, pill:'Tez orada', ico:I.slide, icoStyle:'background:#E2EAF8;color:#1E3A8A', title:'Prezentatsiya', sub:'Mavzu slaydlari'})}
+      ${row({go:{a:'soon', t:'Video darslik'}, big:1, dim:1, pill:'Tez orada', ico:I.play, icoStyle:'background:#DCEFEC;color:#0B6B63', title:'Video darslik', sub:'Mavzu bo‘yicha video'})}
+      ${row({go:{a:'soon', t:'Savollar'}, big:1, dim:1, pill:'Tez orada', ico:I.q, icoStyle:'background:#FBE8D6;color:#8A3E06', title:'Savollar', sub:'O‘zingizni tekshirish uchun'})}
+      </main>`;
+  },
+  ustozlar: p => header({back:1, kick:fan(p.fan).nom, title:'Ustozlar', sub:'Otrabotka vaqti, xonasi va talablari.'}) + `<main class="scroll">${tezOrada('Ustozlar va otrabotka jadvali')}</main>`,
+  testlar: () => header({kick:'Imtihonga tayyorlanish', title:'Testlar', sub:'Semestr va mavzu bo‘yicha testlar.'}) + `<main class="scroll">${tezOrada('Testlar')}</main>`,
+  profil: () => {
+    const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+    const ism = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Foydalanuvchi';
+    return header({kick:'Shaxsiy kabinet', title:'Profil'}) +
+      `<main class="scroll"><div class="card"><span class="av" aria-hidden="true">${esc(ism[0] || '?')}</span><span class="rt"><b>${esc(ism)}</b>${u.username ? `<span>@${esc(u.username)}</span>` : ''}</span></div>
+      ${tezOrada('Test natijalari, oylik reyting va o‘qish soatlari')}</main>`;
+  }
+};
+
+const TABS = [{id:'fanlar', nom:'Fanlar', ico:I.grid}, {id:'materiallar', nom:'Materiallar', ico:I.book(24)}, {id:'testlar', nom:'Testlar', ico:I.test}, {id:'profil', nom:'Profil', ico:I.user(24)}];
+
+function render() {
+  const cur = stack[stack.length - 1];
+  $('screen').innerHTML = SCREENS[cur.s](cur);
+  $('nav').innerHTML = TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" data-tab="${t.id}" ${t.id === tab ? 'aria-current="page"' : ''}>${t.ico}<span>${t.nom}</span></button>`).join('');
+  if (tg && tg.BackButton) { stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide(); }
+}
+function go(p) { stack.push(p); render(); }
+function back() { if (stack.length > 1) { stack.pop(); render(); } }
+function setTab(t) { tab = t; stack = [{s:t}]; render(); }
+
+async function sendPdf(sem, h) {
+  if (!tg || !tg.initData) { toast('Ilovani Telegram ichida oching.'); return; }
+  toast('PDF yuborilmoqda…');
+  try {
+    const r = await fetch('api/pdf', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({initData: tg.initData, sem, h})});
+    const j = await r.json();
+    if (j.ok) { toast('PDF chatga yuborildi ✓'); try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+    else toast(j.error || 'Xatolik yuz berdi');
+  } catch (e) { toast('Internet aloqasini tekshiring.'); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-back]'); if (b) return back();
+  const t = e.target.closest('[data-tab]'); if (t) return setTab(t.dataset.tab);
+  const g = e.target.closest('[data-go]'); if (!g) return;
+  const p = JSON.parse(g.dataset.go);
+  if (p.a === 'pdf') return sendPdf(p.sem, p.h);
+  if (p.a === 'soon') return toast(`${p.t}: tez orada qo‘shiladi`);
+  go(p);
+});
+if (tg && tg.BackButton) tg.BackButton.onClick(back);
+
+fetch('api/data').then(r => r.json()).then(d => { DATA = d; render(); }).catch(() => render());
+stack = [{s:'fanlar'}]; render();
+</script>
+</body>
+</html>
