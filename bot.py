@@ -37,7 +37,7 @@ def mavzular(sem: int):
 
 
 def semestrlar():
-    return sorted(int(p.name.split("-")[0]) for p in DATA.glob("*-semestr") if p.is_dir())
+    return sorted(int(p.name.split("-")[0]) for p in DATA.glob("*-semestr") if p.is_dir() and p.parent == DATA)
 
 
 try:
@@ -46,14 +46,45 @@ except Exception:
     CACHE = {}
 
 
-async def send_pdf(bot: Bot, chat_id: int, sem: int, h: int):
+def prez_path(sem: int, h: int):
+    p = DATA / "prez" / f"{sem}-semestr" / f"{h}.pdf"
+    return p if p.exists() else None
+
+
+def video_path(sem: int, h: int):
+    p = DATA / "video" / f"{sem}-semestr" / f"{h}.mp4"
+    return p if p.exists() else None
+
+
+async def send_pdf(bot: Bot, chat_id: int, sem: int, h: int, kind: str = "pdf"):
+    """kind: 'pdf' — qo'llanma, 'prez' — ma'ruza prezentatsiyasi."""
     item = next((x for x in mavzular(sem) if x[0] == h), None)
     if not item:
         return False
-    _, nom, path = item
-    key = f"{sem}:{h}:{path.stat().st_size}"
-    cap = f"📖 <b>Gistologiya · {sem}-semestr · {h}-mavzu</b>\n{nom}"
-    doc = CACHE.get(key) or FSInputFile(path, filename=path.name)
+    _, nom, qpath = item
+    if kind == "video":
+        path = video_path(sem, h)
+        if not path:
+            return False
+        key = f"video:{sem}:{h}:{path.stat().st_size}"
+        vid = CACHE.get(key) or FSInputFile(path, filename=f"{sem}-semestr {h}-mavzu video dars.mp4")
+        msg = await bot.send_video(chat_id, vid, caption=f"🎬 <b>Video darslik · {sem}-semestr · {h}-mavzu</b>\n{nom}",
+                                   supports_streaming=True, width=1920, height=1080,
+                                   reply_markup=kb([[B(text="⬅️ Mavzular", callback_data=f"sem:{sem}")]]))
+        if key not in CACHE and msg.video:
+            CACHE[key] = msg.video.file_id
+        return True
+    if kind == "prez":
+        path = prez_path(sem, h)
+        if not path:
+            return False
+        fname = f"{sem}-semestr {h}-mavzu prezentatsiya.pdf"
+        cap = f"🖥 <b>Prezentatsiya · {sem}-semestr · {h}-mavzu</b>\n{nom}"
+    else:
+        path, fname = qpath, qpath.name
+        cap = f"📖 <b>Gistologiya qo'llanmasi · {sem}-semestr · {h}-mavzu</b>\n{nom}"
+    key = f"{kind}:{sem}:{h}:{path.stat().st_size}"
+    doc = CACHE.get(key) or FSInputFile(path, filename=fname)
     msg = await bot.send_document(chat_id, doc, caption=cap,
                                   reply_markup=kb([[B(text="⬅️ Mavzular", callback_data=f"sem:{sem}")]]))
     if key not in CACHE:
@@ -89,7 +120,7 @@ def kb_sem():
 
 
 def kb_mavzu(sem):
-    rows = [[B(text=f"{h}. {n}", callback_data=f"pdf:{sem}:{h}")] for h, n, _ in mavzular(sem)]
+    rows = [[B(text=f"{h}. {n}", callback_data=f"mv:{sem}:{h}")] for h, n, _ in mavzular(sem)]
     rows.append([B(text="⬅️ Semestrlar", callback_data="gis:dars")])
     return kb(rows)
 
@@ -138,12 +169,29 @@ async def sem(c: CallbackQuery):
     await edit(c, f"📚 <b>{s}-semestr</b> — mavzuni tanlang (har biri PDF):", kb_mavzu(s))
 
 
+@dp.callback_query(F.data.startswith("mv:"))
+async def mavzu(c: CallbackQuery):
+    _, s, h = c.data.split(":")
+    s, h = int(s), int(h)
+    item = next((x for x in mavzular(s) if x[0] == h), None)
+    if not item:
+        return await c.answer("Topilmadi", show_alert=True)
+    rows = [[B(text="📖 Qo'llanma (PDF)", callback_data=f"pdf:{s}:{h}:pdf")]]
+    if prez_path(s, h):
+        rows.append([B(text="🖥 Prezentatsiya", callback_data=f"pdf:{s}:{h}:prez")])
+    if video_path(s, h):
+        rows.append([B(text="🎬 Video darslik", callback_data=f"pdf:{s}:{h}:video")])
+    rows.append([B(text="⬅️ Mavzular", callback_data=f"sem:{s}")])
+    await edit(c, f"📚 <b>{s}-semestr · {h}-mavzu</b>\n{item[1]}\n\nMaterialni tanlang:", kb(rows))
+
+
 @dp.callback_query(F.data.startswith("pdf:"))
 async def pdf(c: CallbackQuery, bot: Bot):
-    _, s, h = c.data.split(":")
+    p = c.data.split(":")
+    kind = p[3] if len(p) > 3 else "pdf"
     await c.answer("Yuborilmoqda…")
-    if not await send_pdf(bot, c.message.chat.id, int(s), int(h)):
-        await c.message.answer("Bu mavzu topilmadi.")
+    if not await send_pdf(bot, c.message.chat.id, int(p[1]), int(p[2]), kind):
+        await c.message.answer("Bu material topilmadi.")
 
 
 # ---------- Mini App API ----------
@@ -172,7 +220,7 @@ def build_app(bot: Bot):
         return web.FileResponse(ROOT / "webapp" / "index.html")
 
     async def api_data(_):
-        d = {str(s): [{"h": h, "nom": n} for h, n, _ in mavzular(s)] for s in semestrlar()}
+        d = {str(s): [{"h": h, "nom": n, "prez": bool(prez_path(s, h)), "video": bool(video_path(s, h))} for h, n, _ in mavzular(s)] for s in semestrlar()}
         return web.json_response({"gis": d})
 
     async def api_pdf(req):
@@ -184,7 +232,8 @@ def build_app(bot: Bot):
         if not user or "id" not in user:
             return web.json_response({"ok": False, "error": "Ilovani Telegram ichida oching."}, status=403)
         try:
-            ok = await send_pdf(bot, int(user["id"]), int(body["sem"]), int(body["h"]))
+            kind = body.get("kind") if body.get("kind") in ("prez", "video") else "pdf"
+            ok = await send_pdf(bot, int(user["id"]), int(body["sem"]), int(body["h"]), kind)
         except Exception as e:
             logging.exception("pdf")
             return web.json_response({"ok": False, "error": "Botga /start bosing, so'ng qayta urinib ko'ring."})

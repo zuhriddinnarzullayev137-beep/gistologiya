@@ -112,9 +112,9 @@ const SCREENS = {
     const m = DATA[p.fan][p.sem].find(x => x.h === p.h);
     return header({back:1, sm:1, kick:`${fan(p.fan).nom} · ${p.sem}-semestr · ${m.h}-mavzu`, title:m.nom}) +
       `<main class="scroll" style="gap:12px">
-      ${row({go:{a:'pdf', sem:p.sem, h:m.h}, big:1, ico:I.pdf, icoStyle:'background:#E4EAE9;color:#26363A', title:'PDF qo‘llanma', sub:'Chatga yuboriladi: yuklab olish va o‘qish'})}
-      ${row({go:{a:'soon', t:'Prezentatsiya'}, big:1, dim:1, pill:'Tez orada', ico:I.slide, icoStyle:'background:#E2EAF8;color:#1E3A8A', title:'Prezentatsiya', sub:'Mavzu slaydlari'})}
-      ${row({go:{a:'soon', t:'Video darslik'}, big:1, dim:1, pill:'Tez orada', ico:I.play, icoStyle:'background:#DCEFEC;color:#0B6B63', title:'Video darslik', sub:'Mavzu bo‘yicha video'})}
+      ${row({go:{a:'pdf', kind:'pdf', sem:p.sem, h:m.h}, big:1, ico:I.pdf, icoStyle:'background:#E4EAE9;color:#26363A', title:'PDF qo‘llanma', sub:'Chatga yuboriladi: yuklab olish va o‘qish'})}
+      ${m.prez ? row({go:{a:'pdf', kind:'prez', sem:p.sem, h:m.h}, big:1, ico:I.slide, icoStyle:'background:#E2EAF8;color:#1E3A8A', title:'Prezentatsiya', sub:'Ma’ruza slaydlari chatga yuboriladi'}) : row({go:{a:'soon', t:'Prezentatsiya'}, big:1, dim:1, pill:'Tez orada', ico:I.slide, icoStyle:'background:#E2EAF8;color:#1E3A8A', title:'Prezentatsiya', sub:'Mavzu slaydlari'})}
+      ${m.video ? row({go:{a:'pdf', kind:'video', sem:p.sem, h:m.h}, big:1, ico:I.play, icoStyle:'background:#DCEFEC;color:#0B6B63', title:'Video darslik', sub:'Ovozli video dars chatga yuboriladi'}) : row({go:{a:'soon', t:'Video darslik'}, big:1, dim:1, pill:'Tez orada', ico:I.play, icoStyle:'background:#DCEFEC;color:#0B6B63', title:'Video darslik', sub:'Mavzu bo‘yicha video'})}
       ${row({go:{a:'soon', t:'Savollar'}, big:1, dim:1, pill:'Tez orada', ico:I.q, icoStyle:'background:#FBE8D6;color:#8A3E06', title:'Savollar', sub:'O‘zingizni tekshirish uchun'})}
       </main>`;
   },
@@ -141,13 +141,13 @@ function go(p) { stack.push(p); render(); }
 function back() { if (stack.length > 1) { stack.pop(); render(); } }
 function setTab(t) { tab = t; stack = [{s:t}]; render(); }
 
-async function sendPdf(sem, h) {
+async function sendPdf(sem, h, kind) {
   if (!tg || !tg.initData) { toast('Ilovani Telegram ichida oching.'); return; }
-  toast('PDF yuborilmoqda…');
+  toast({prez:'Prezentatsiya', video:'Video'}[kind] ? ({prez:'Prezentatsiya', video:'Video'}[kind] + ' yuborilmoqda…') : 'PDF yuborilmoqda…');
   try {
-    const r = await fetch('api/pdf', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({initData: tg.initData, sem, h})});
+    const r = await fetch('api/pdf', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({initData: tg.initData, sem, h, kind})});
     const j = await r.json();
-    if (j.ok) { toast('PDF chatga yuborildi ✓'); try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+    if (j.ok) { toast('Chatga yuborildi ✓'); try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
     else toast(j.error || 'Xatolik yuz berdi');
   } catch (e) { toast('Internet aloqasini tekshiring.'); }
 }
@@ -157,7 +157,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if (t) return setTab(t.dataset.tab);
   const g = e.target.closest('[data-go]'); if (!g) return;
   const p = JSON.parse(g.dataset.go);
-  if (p.a === 'pdf') return sendPdf(p.sem, p.h);
+  if (p.a === 'pdf') return sendPdf(p.sem, p.h, p.kind);
   if (p.a === 'soon') return toast(`${p.t}: tez orada qo‘shiladi`);
   go(p);
 });
