@@ -73,6 +73,10 @@ async def send_pdf(bot: Bot, chat_id: int, sem: int, h: int, kind: str = "pdf"):
                                    reply_markup=kb([[B(text="⬅️ Mavzular", callback_data=f"sem:{sem}")]]))
         if key not in CACHE and msg.video:
             CACHE[key] = msg.video.file_id
+            try:
+                CACHE_F.write_text(json.dumps(CACHE))
+            except Exception:
+                pass
         return True
     if kind == "prez":
         path = prez_path(sem, h)
